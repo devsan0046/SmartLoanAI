@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+streamlit
+sqlalchemy
+alembic
+email-validator
+python-multipart
+pymupdf

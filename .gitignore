@@ -1,0 +1,26 @@
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Customer documents and local storage
+storage/
+vector_store/
+
+# Logs
+*.log
+
+# IDE
+.vscode/

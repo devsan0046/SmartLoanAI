@@ -51,28 +51,20 @@ db = SessionLocal()
 #     db.close()
 
 from backend.database.connection import SessionLocal
-from backend.database.models import Customer, LoanApplication
 
 db = SessionLocal()
 
 try:
     # Find Rahul
-    rahul = db.query(Customer).filter_by(
-        email="rahul@example.com"
-    ).first()
+    rahul = db.query(Customer).filter_by(email="rahul@example.com").first()
 
     # Create Priya
     priya = Customer(
-        full_name="Priya Sharma",
-        email="priya@example.com",
-        phone="9876543211"
+        full_name="Priya Sharma", email="priya@example.com", phone="9876543211"
     )
 
     # Create a joint loan
-    application = LoanApplication(
-        loan_type="JOINT",
-        status="DRAFT"
-    )
+    application = LoanApplication(loan_type="JOINT", status="DRAFT")
 
     # Associate both customers
     application.applicants.extend([rahul, priya])

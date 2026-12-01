@@ -1,4 +1,3 @@
-
 from backend.database.connection import SessionLocal
 from backend.database.models import Customer
 
@@ -28,7 +27,6 @@ db = SessionLocal()
 #     db.close()
 
 from backend.database.connection import SessionLocal
-from backend.database.models import Customer
 
 db = SessionLocal()
 

@@ -1,14 +1,16 @@
+import re
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
 import pymupdf
-import re
-from pathlib import Path
 from sqlalchemy.orm import Session
-from decimal import Decimal, InvalidOperation
+
 from backend.database.models import (
-    UploadedDocument,
     DocumentExtraction,
-    DocumentExtractionField
+    DocumentExtractionField,
+    UploadedDocument,
 )
+
 
 def extract_pdf_text(file_path: str):
     path = Path(file_path)
@@ -25,10 +27,7 @@ def extract_pdf_text(file_path: str):
         for page_number, page in enumerate(pdf, start=1):
             text = page.get_text("text").strip()
 
-            pages.append({
-                "page_number": page_number,
-                "text": text
-            })
+            pages.append({"page_number": page_number, "text": text})
 
     return pages
 
@@ -36,15 +35,9 @@ def extract_pdf_text(file_path: str):
 def extract_pan_fields(pages: list[dict]):
     import re
 
-    full_text = "\n".join(
-        page["text"] for page in pages
-    )
+    full_text = "\n".join(page["text"] for page in pages)
 
-    lines = [
-        line.strip()
-        for line in full_text.splitlines()
-        if line.strip()
-    ]
+    lines = [line.strip() for line in full_text.splitlines() if line.strip()]
 
     extracted_fields = {}
 
@@ -52,7 +45,7 @@ def extract_pan_fields(pages: list[dict]):
         "NAME": ["Name"],
         "PARENT_NAME": ["Parent / guardian"],
         "PAN_NUMBER": ["PAN / ID reference"],
-        "DATE_OF_BIRTH": ["Date of birth"]
+        "DATE_OF_BIRTH": ["Date of birth"],
     }
 
     for field_name, labels in field_labels.items():
@@ -66,32 +59,23 @@ def extract_pan_fields(pages: list[dict]):
     dob = extracted_fields.get("DATE_OF_BIRTH")
 
     if dob:
-        if not re.fullmatch(
-            r"\d{2}-[A-Za-z]{3}-\d{4} \(fictional\)",
-            dob
-        ):
+        if not re.fullmatch(r"\d{2}-[A-Za-z]{3}-\d{4} \(fictional\)", dob):
             extracted_fields["DATE_OF_BIRTH_FORMAT_VALID"] = "NO"
         else:
             extracted_fields["DATE_OF_BIRTH_FORMAT_VALID"] = "YES"
 
     return extracted_fields
 
-def extract_salary_slip_fields(pages: list[dict]):
-    full_text = "\n".join(
-        page["text"] for page in pages
-    )
 
-    lines = [
-        line.strip()
-        for line in full_text.splitlines()
-        if line.strip()
-    ]
+def extract_salary_slip_fields(pages: list[dict]):
+    full_text = "\n".join(page["text"] for page in pages)
+
+    lines = [line.strip() for line in full_text.splitlines() if line.strip()]
 
     def value_after(label):
         for index, line in enumerate(lines):
-            if line.lower() == label.lower():
-                if index + 1 < len(lines):
-                    return lines[index + 1]
+            if line.lower() == label.lower() and index + 1 < len(lines):
+                return lines[index + 1]
         return None
 
     fields = {
@@ -112,14 +96,12 @@ def extract_salary_slip_fields(pages: list[dict]):
         "TDS": value_after("Tax Deducted at Source (TDS)"),
         "OTHER_DEDUCTIONS": value_after("Other Deductions"),
         "TOTAL_DEDUCTIONS": value_after("Total Deductions"),
-        "NET_SALARY": value_after("NET SALARY PAYABLE")
+        "NET_SALARY": value_after("NET SALARY PAYABLE"),
     }
 
     # Extract month and year from the salary slip heading.
     heading_match = re.search(
-        r"SALARY SLIP\s*[-–—]\s*([A-Za-z]+)\s+(\d{4})",
-        full_text,
-        re.IGNORECASE
+        r"SALARY SLIP\s*[-–—]\s*([A-Za-z]+)\s+(\d{4})", full_text, re.IGNORECASE
     )
 
     if heading_match:
@@ -128,9 +110,7 @@ def extract_salary_slip_fields(pages: list[dict]):
 
     # Keep only fields that were actually found.
     return {
-        field_name: value
-        for field_name, value in fields.items()
-        if value is not None
+        field_name: value for field_name, value in fields.items() if value is not None
     }
 
 
@@ -157,63 +137,75 @@ def extract_labeled_fields(pages: list[dict], label_map: dict):
 
 
 def extract_aadhaar_fields(pages: list[dict]):
-    return extract_labeled_fields(pages, {
-        "NAME": "Name",
-        "DATE_OF_BIRTH": "Date of Birth",
-        "AADHAAR_REFERENCE": "Aadhaar Reference",
-        "ADDRESS": "Address"
-    })
+    return extract_labeled_fields(
+        pages,
+        {
+            "NAME": "Name",
+            "DATE_OF_BIRTH": "Date of Birth",
+            "AADHAAR_REFERENCE": "Aadhaar Reference",
+            "ADDRESS": "Address",
+        },
+    )
 
 
 def extract_employment_fields(pages: list[dict]):
-    return extract_labeled_fields(pages, {
-        "EMPLOYER_NAME": "Employer Name",
-        "EMPLOYEE_NAME": "Employee Name",
-        "EMPLOYEE_ID": "Employee ID",
-        "DESIGNATION": "Designation",
-        "DEPARTMENT": "Department",
-        "EMPLOYMENT_TYPE": "Employment Type",
-        "DATE_OF_JOINING": "Date of Joining",
-        "EMPLOYMENT_STATUS": "Employment Status",
-        "WORK_LOCATION": "Work Location",
-        "ANNUAL_GROSS_SALARY": "Annual Gross Salary",
-        "HR_CONTACT": "HR Contact",
-        "DOCUMENT_DATE": "Document Date"
-    })
+    return extract_labeled_fields(
+        pages,
+        {
+            "EMPLOYER_NAME": "Employer Name",
+            "EMPLOYEE_NAME": "Employee Name",
+            "EMPLOYEE_ID": "Employee ID",
+            "DESIGNATION": "Designation",
+            "DEPARTMENT": "Department",
+            "EMPLOYMENT_TYPE": "Employment Type",
+            "DATE_OF_JOINING": "Date of Joining",
+            "EMPLOYMENT_STATUS": "Employment Status",
+            "WORK_LOCATION": "Work Location",
+            "ANNUAL_GROSS_SALARY": "Annual Gross Salary",
+            "HR_CONTACT": "HR Contact",
+            "DOCUMENT_DATE": "Document Date",
+        },
+    )
 
 
 def extract_property_fields(pages: list[dict]):
-    return extract_labeled_fields(pages, {
-        "PROPERTY_REFERENCE": "Property Reference",
-        "PROPERTY_ADDRESS": "Property Address",
-        "PROPERTY_TYPE": "Property Type",
-        "OWNERSHIP_NAME": "Ownership Name",
-        "OWNERSHIP_TYPE": "Ownership Type",
-        "BUILT_UP_AREA": "Built-up Area",
-        "LAND_PLOT_AREA": "Land / Plot Area",
-        "DECLARED_PURCHASE_VALUE": "Declared Purchase Value",
-        "ESTIMATED_MARKET_VALUE": "Estimated Market Value",
-        "REGISTRATION_REFERENCE": "Registration Reference",
-        "REGISTRATION_DATE": "Registration Date",
-        "SELLER_NAME": "Seller Name"
-    })
+    return extract_labeled_fields(
+        pages,
+        {
+            "PROPERTY_REFERENCE": "Property Reference",
+            "PROPERTY_ADDRESS": "Property Address",
+            "PROPERTY_TYPE": "Property Type",
+            "OWNERSHIP_NAME": "Ownership Name",
+            "OWNERSHIP_TYPE": "Ownership Type",
+            "BUILT_UP_AREA": "Built-up Area",
+            "LAND_PLOT_AREA": "Land / Plot Area",
+            "DECLARED_PURCHASE_VALUE": "Declared Purchase Value",
+            "ESTIMATED_MARKET_VALUE": "Estimated Market Value",
+            "REGISTRATION_REFERENCE": "Registration Reference",
+            "REGISTRATION_DATE": "Registration Date",
+            "SELLER_NAME": "Seller Name",
+        },
+    )
 
 
 def extract_bank_statement_fields(pages: list[dict]):
-    fields = extract_labeled_fields(pages, {
-        "ACCOUNT_HOLDER": "Account Holder",
-        "ACCOUNT_NUMBER": "Account Number",
-        "ACCOUNT_TYPE": "Account Type",
-        "IFSC": "IFSC",
-        "BRANCH": "Branch",
-        "STATEMENT_PERIOD": "Statement Period",
-        "OPENING_BALANCE": "Opening Balance",
-        "CLOSING_BALANCE": "Closing Balance",
-        "TOTAL_CREDITS": "Total Credits",
-        "TOTAL_DEBITS": "Total Debits",
-        "CREDIT_TRANSACTION_COUNT": "Credit Transaction Count",
-        "DEBIT_TRANSACTION_COUNT": "Debit Transaction Count"
-    })
+    fields = extract_labeled_fields(
+        pages,
+        {
+            "ACCOUNT_HOLDER": "Account Holder",
+            "ACCOUNT_NUMBER": "Account Number",
+            "ACCOUNT_TYPE": "Account Type",
+            "IFSC": "IFSC",
+            "BRANCH": "Branch",
+            "STATEMENT_PERIOD": "Statement Period",
+            "OPENING_BALANCE": "Opening Balance",
+            "CLOSING_BALANCE": "Closing Balance",
+            "TOTAL_CREDITS": "Total Credits",
+            "TOTAL_DEBITS": "Total Debits",
+            "CREDIT_TRANSACTION_COUNT": "Credit Transaction Count",
+            "DEBIT_TRANSACTION_COUNT": "Debit Transaction Count",
+        },
+    )
 
     lines = [
         line.strip()
@@ -222,13 +214,11 @@ def extract_bank_statement_fields(pages: list[dict]):
         if line.strip()
     ]
 
-    transaction_pattern = re.compile(
-        r"^(\d{2}-[A-Za-z]{3}-\d{4})\s*\|\s*(.+)$"
-    )
+    transaction_pattern = re.compile(r"^(\d{2}-[A-Za-z]{3}-\d{4})\s*\|\s*(.+)$")
     amount_pattern = re.compile(
         r"(-\s*INR\s*[\d,]+\.\d{2}|INR\s*[\d,]+\.\d{2}|"
         r"-?[\d,]+\.\d{2})",
-        re.IGNORECASE
+        re.IGNORECASE,
     )
 
     transaction_number = 0
@@ -245,7 +235,7 @@ def extract_bank_statement_fields(pages: list[dict]):
         amount_match = amount_pattern.search(description_and_amount)
 
         if amount_match:
-            description = description_and_amount[:amount_match.start()].strip()
+            description = description_and_amount[: amount_match.start()].strip()
             amount = amount_match.group(1).strip()
         elif index + 1 < len(lines):
             description = description_and_amount
@@ -290,17 +280,18 @@ def normalize_money_fields(fields: dict):
         "TOTAL_CREDITS",
         "TOTAL_DEBITS",
         "DECLARED_PURCHASE_VALUE",
-        "ESTIMATED_MARKET_VALUE"
+        "ESTIMATED_MARKET_VALUE",
     ]
 
     normalized = {}
 
-    money_fields.extend([
-        field_name
-        for field_name in fields
-        if field_name.startswith("TRANSACTION_")
-        and field_name.endswith("_AMOUNT")
-    ])
+    money_fields.extend(
+        [
+            field_name
+            for field_name in fields
+            if field_name.startswith("TRANSACTION_") and field_name.endswith("_AMOUNT")
+        ]
+    )
 
     for field_name in money_fields:
         raw_value = fields.get(field_name)
@@ -309,9 +300,7 @@ def normalize_money_fields(fields: dict):
             continue
 
         match = re.search(
-            r"(-)?\s*(?:INR\s*)?([\d,]+(?:\.\d{1,2})?)",
-            str(raw_value),
-            re.IGNORECASE
+            r"(-)?\s*(?:INR\s*)?([\d,]+(?:\.\d{1,2})?)", str(raw_value), re.IGNORECASE
         )
 
         if not match:
@@ -324,8 +313,7 @@ def normalize_money_fields(fields: dict):
                 amount = -amount
 
             normalized[f"{field_name}_NORMALIZED"] = format(
-                amount.quantize(Decimal("0.01")),
-                ".2f"
+                amount.quantize(Decimal("0.01")), ".2f"
             )
 
         except InvalidOperation:
@@ -336,9 +324,7 @@ def normalize_money_fields(fields: dict):
 
 def process_document_extraction(db: Session, document_id: int):
 
-    document = db.query(UploadedDocument).filter_by(
-        document_id=document_id
-    ).first()
+    document = db.query(UploadedDocument).filter_by(document_id=document_id).first()
 
     if not document:
         raise LookupError("Document not found")
@@ -358,47 +344,50 @@ def process_document_extraction(db: Session, document_id: int):
             "SALARY_SLIP": extract_salary_slip_fields,
             "BANK_STATEMENT": extract_bank_statement_fields,
             "EMPLOYMENT_PROOF": extract_employment_fields,
-            "PROPERTY_DOCUMENT": extract_property_fields
+            "PROPERTY_DOCUMENT": extract_property_fields,
         }
 
         required_fields = {
-            "PAN": [
-                "NAME", "PARENT_NAME", "PAN_NUMBER", "DATE_OF_BIRTH"
-            ],
-            "AADHAAR": [
-                "NAME", "DATE_OF_BIRTH", "AADHAAR_REFERENCE", "ADDRESS"
-            ],
+            "PAN": ["NAME", "PARENT_NAME", "PAN_NUMBER", "DATE_OF_BIRTH"],
+            "AADHAAR": ["NAME", "DATE_OF_BIRTH", "AADHAAR_REFERENCE", "ADDRESS"],
             "SALARY_SLIP": [
-                "EMPLOYEE_NAME", "EMPLOYER_NAME", "PAY_PERIOD",
-                "GROSS_SALARY", "TOTAL_DEDUCTIONS", "NET_SALARY"
+                "EMPLOYEE_NAME",
+                "EMPLOYER_NAME",
+                "PAY_PERIOD",
+                "GROSS_SALARY",
+                "TOTAL_DEDUCTIONS",
+                "NET_SALARY",
             ],
             "BANK_STATEMENT": [
-                "ACCOUNT_HOLDER", "ACCOUNT_NUMBER", "STATEMENT_PERIOD",
-                "OPENING_BALANCE", "CLOSING_BALANCE"
+                "ACCOUNT_HOLDER",
+                "ACCOUNT_NUMBER",
+                "STATEMENT_PERIOD",
+                "OPENING_BALANCE",
+                "CLOSING_BALANCE",
             ],
             "EMPLOYMENT_PROOF": [
-                "EMPLOYEE_NAME", "EMPLOYER_NAME",
-                "EMPLOYEE_ID", "DATE_OF_JOINING"
+                "EMPLOYEE_NAME",
+                "EMPLOYER_NAME",
+                "EMPLOYEE_ID",
+                "DATE_OF_JOINING",
             ],
             "PROPERTY_DOCUMENT": [
-                "PROPERTY_REFERENCE", "PROPERTY_ADDRESS",
-                "PROPERTY_TYPE", "OWNERSHIP_NAME"
-            ]
+                "PROPERTY_REFERENCE",
+                "PROPERTY_ADDRESS",
+                "PROPERTY_TYPE",
+                "OWNERSHIP_NAME",
+            ],
         }
 
         extractor = extractors.get(document.document_type)
 
         if not extractor:
-            raise ValueError(
-                f"No extractor available for {document.document_type}"
-            )
+            raise ValueError(f"No extractor available for {document.document_type}")
 
         extracted_fields = extractor(pages)
 
         # Add normalized decimal strings without replacing raw values.
-        extracted_fields.update(
-            normalize_money_fields(extracted_fields)
-        )
+        extracted_fields.update(normalize_money_fields(extracted_fields))
 
         required = required_fields[document.document_type]
 
@@ -407,7 +396,7 @@ def process_document_extraction(db: Session, document_id: int):
         else:
             extraction_status = "PARTIAL"
 
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         extraction_status = "FAILED"
         error_message = str(error)[:500]
 
@@ -415,7 +404,7 @@ def process_document_extraction(db: Session, document_id: int):
         document_id=document_id,
         extraction_status=extraction_status,
         extraction_method="PYMUPDF_TEXT",
-        error_message=error_message
+        error_message=error_message,
     )
 
     try:
@@ -423,11 +412,13 @@ def process_document_extraction(db: Session, document_id: int):
         db.flush()
 
         for field_name, field_value in extracted_fields.items():
-            db.add(DocumentExtractionField(
-                extraction_id=extraction.extraction_id,
-                field_name=field_name,
-                field_value=str(field_value)
-            ))
+            db.add(
+                DocumentExtractionField(
+                    extraction_id=extraction.extraction_id,
+                    field_name=field_name,
+                    field_value=str(field_value),
+                )
+            )
 
         db.commit()
         db.refresh(extraction)
@@ -437,11 +428,9 @@ def process_document_extraction(db: Session, document_id: int):
             "document_id": document_id,
             "extraction_status": extraction.extraction_status,
             "extracted_fields": extracted_fields,
-            "error_message": extraction.error_message
+            "error_message": extraction.error_message,
         }
 
     except Exception:
         db.rollback()
         raise
-
-

@@ -6,3 +6,6 @@ alembic
 email-validator
 python-multipart
 pymupdf
+ruff
+pytest
+httpx

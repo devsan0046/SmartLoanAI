@@ -1,29 +1,24 @@
+from datetime import UTC, datetime
 
-from sqlalchemy import Column, Integer, String, Text
-from backend.database.connection import Base
-from sqlalchemy import ForeignKey, DateTime
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Table, Text
 from sqlalchemy.orm import relationship
-from datetime import datetime, timezone
-from sqlalchemy import Table
+
+from backend.database.connection import Base
 
 application_applicants = Table(
     "application_applicants",
     Base.metadata,
-
     Column(
         "application_id",
         Integer,
         ForeignKey("loan_applications.application_id"),
-        primary_key=True
+        primary_key=True,
     ),
-
     Column(
-        "customer_id",
-        Integer,
-        ForeignKey("customers.customer_id"),
-        primary_key=True
-    )
+        "customer_id", Integer, ForeignKey("customers.customer_id"), primary_key=True
+    ),
 )
+
 
 class Customer(Base):
     __tablename__ = "customers"
@@ -33,10 +28,9 @@ class Customer(Base):
     email = Column(String(150), unique=True, nullable=False)
     phone = Column(String(15), nullable=True)
     applications = relationship(
-    "LoanApplication",
-    secondary=application_applicants,
-    back_populates="applicants"
+        "LoanApplication", secondary=application_applicants, back_populates="applicants"
     )
+
 
 class LoanApplication(Base):
     __tablename__ = "loan_applications"
@@ -45,20 +39,12 @@ class LoanApplication(Base):
     loan_type = Column(String(20), nullable=False)
     status = Column(String(30), default="DRAFT")
 
-    created_at = Column(
-        DateTime,
-        default=lambda: datetime.now(timezone.utc)
-    )
-    joint_id = Column(
-        String(30),
-        unique=True,
-        nullable=True
-    )
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    joint_id = Column(String(30), unique=True, nullable=True)
     applicants = relationship(
-    "Customer",
-    secondary=application_applicants,
-    back_populates="applications"
+        "Customer", secondary=application_applicants, back_populates="applications"
     )
+
 
 class ApplicationStatusHistory(Base):
     __tablename__ = "application_status_history"
@@ -66,42 +52,27 @@ class ApplicationStatusHistory(Base):
     history_id = Column(Integer, primary_key=True, index=True)
 
     application_id = Column(
-        Integer,
-        ForeignKey("loan_applications.application_id"),
-        nullable=False
+        Integer, ForeignKey("loan_applications.application_id"), nullable=False
     )
 
     previous_status = Column(String(30), nullable=True)
     new_status = Column(String(30), nullable=False)
 
-    changed_at = Column(
-        DateTime,
-        default=lambda: datetime.now(timezone.utc),
-        nullable=False
-    )
+    changed_at = Column(DateTime, default=lambda: datetime.now(UTC), nullable=False)
 
     reason = Column(String(255), nullable=True)
+
 
 class UploadedDocument(Base):
     __tablename__ = "uploaded_documents"
 
     document_id = Column(Integer, primary_key=True, index=True)
-    document_group_id = Column(
-        String(36),
-        nullable=False,
-        index=True
-    )
+    document_group_id = Column(String(36), nullable=False, index=True)
     application_id = Column(
-        Integer,
-        ForeignKey("loan_applications.application_id"),
-        nullable=False
+        Integer, ForeignKey("loan_applications.application_id"), nullable=False
     )
 
-    customer_id = Column(
-        Integer,
-        ForeignKey("customers.customer_id"),
-        nullable=True
-    )
+    customer_id = Column(Integer, ForeignKey("customers.customer_id"), nullable=True)
 
     document_type = Column(String(50), nullable=False)
     document_period = Column(String(30), nullable=True)
@@ -114,11 +85,7 @@ class UploadedDocument(Base):
     version = Column(Integer, default=1, nullable=False)
     status = Column(String(30), default="UPLOADED")
 
-    uploaded_at = Column(
-        DateTime,
-        default=lambda: datetime.now(timezone.utc),
-        nullable=False
-    )
+    uploaded_at = Column(DateTime, default=lambda: datetime.now(UTC), nullable=False)
 
 
 class DocumentReview(Base):
@@ -130,7 +97,7 @@ class DocumentReview(Base):
         Integer,
         ForeignKey("uploaded_documents.document_id"),
         nullable=False,
-        index=True
+        index=True,
     )
 
     review_status = Column(String(30), nullable=False)
@@ -140,11 +107,7 @@ class DocumentReview(Base):
     # Temporary reviewer identifier until authentication is implemented
     reviewed_by = Column(String(100), nullable=False)
 
-    created_at = Column(
-        DateTime,
-        default=lambda: datetime.now(timezone.utc),
-        nullable=False
-    )
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC), nullable=False)
 
 
 class DocumentExtraction(Base):
@@ -156,7 +119,7 @@ class DocumentExtraction(Base):
         Integer,
         ForeignKey("uploaded_documents.document_id"),
         nullable=False,
-        index=True
+        index=True,
     )
 
     extraction_status = Column(String(30), nullable=False)
@@ -165,11 +128,7 @@ class DocumentExtraction(Base):
 
     error_message = Column(String(500), nullable=True)
 
-    created_at = Column(
-        DateTime,
-        default=lambda: datetime.now(timezone.utc),
-        nullable=False
-    )
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC), nullable=False)
 
 
 class DocumentExtractionField(Base):
@@ -181,7 +140,7 @@ class DocumentExtractionField(Base):
         Integer,
         ForeignKey("document_extractions.extraction_id"),
         nullable=False,
-        index=True
+        index=True,
     )
 
     field_name = Column(String(100), nullable=False)

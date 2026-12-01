@@ -4,10 +4,10 @@ from uuid import uuid4
 from sqlalchemy.orm import Session
 
 from backend.database.models import (
-    LoanApplication,
     Customer,
+    DocumentReview,
+    LoanApplication,
     UploadedDocument,
-    DocumentReview
 )
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -24,11 +24,11 @@ def save_document(
     file_format: str,
     file_size: int,
     file_content: bytes,
-    document_group_id: str | None = None
+    document_group_id: str | None = None,
 ):
-    application = db.query(LoanApplication).filter_by(
-        application_id=application_id
-    ).first()
+    application = (
+        db.query(LoanApplication).filter_by(application_id=application_id).first()
+    )
 
     if not application:
         raise LookupError("Loan application not found")
@@ -44,9 +44,7 @@ def save_document(
         if customer_id is None:
             raise ValueError("Applicant ID is required for this document")
 
-        customer = db.query(Customer).filter_by(
-            customer_id=customer_id
-        ).first()
+        customer = db.query(Customer).filter_by(customer_id=customer_id).first()
 
         if not customer or customer not in application.applicants:
             raise ValueError("Customer is not an applicant in this application")
@@ -55,10 +53,14 @@ def save_document(
     previous = None
 
     if document_group_id:
-        previous = db.query(UploadedDocument).filter_by(
-            document_group_id=document_group_id,
-            application_id=application_id
-        ).order_by(UploadedDocument.version.desc()).first()
+        previous = (
+            db.query(UploadedDocument)
+            .filter_by(
+                document_group_id=document_group_id, application_id=application_id
+            )
+            .order_by(UploadedDocument.version.desc())
+            .first()
+        )
 
         if not previous:
             raise LookupError("Document group not found")
@@ -98,7 +100,7 @@ def save_document(
             file_format=file_format,
             file_size=file_size,
             version=version,
-            status="UPLOADED"
+            status="UPLOADED",
         )
 
         if previous:
@@ -115,36 +117,33 @@ def save_document(
         file_path.unlink(missing_ok=True)
         raise
 
-    except Exception:
-        db.rollback()
-        file_path.unlink(missing_ok=True)
-        raise
-
 
 def get_application_documents(db: Session, application_id: int):
-    application = db.query(LoanApplication).filter_by(
-        application_id=application_id
-    ).first()
+    application = (
+        db.query(LoanApplication).filter_by(application_id=application_id).first()
+    )
 
     if not application:
         raise LookupError("Loan application not found")
 
-    documents = db.query(UploadedDocument).filter_by(
-        application_id=application_id
-    ).order_by(
-        UploadedDocument.document_group_id,
-        UploadedDocument.version
-    ).all()
+    documents = (
+        db.query(UploadedDocument)
+        .filter_by(application_id=application_id)
+        .order_by(UploadedDocument.document_group_id, UploadedDocument.version)
+        .all()
+    )
 
     # Get review history for these documents
     document_ids = [doc.document_id for doc in documents]
 
-    reviews = db.query(DocumentReview).filter(
-        DocumentReview.document_id.in_(document_ids)
-    ).order_by(
-        DocumentReview.created_at.desc(),
-        DocumentReview.review_id.desc()
-    ).all() if document_ids else []
+    reviews = (
+        db.query(DocumentReview)
+        .filter(DocumentReview.document_id.in_(document_ids))
+        .order_by(DocumentReview.created_at.desc(), DocumentReview.review_id.desc())
+        .all()
+        if document_ids
+        else []
+    )
 
     # Keep only the latest review for each document
     latest_reviews = {}
@@ -168,17 +167,16 @@ def get_application_documents(db: Session, application_id: int):
                 "file_size": doc.file_size,
                 "version": doc.version,
                 "status": doc.status,
-                "review_status": latest_reviews.get(doc.document_id)
+                "review_status": latest_reviews.get(doc.document_id),
             }
             for doc in documents
-        ]
+        ],
     }
+
 
 def get_document_file(db: Session, document_id: int):
 
-    document = db.query(UploadedDocument).filter_by(
-        document_id=document_id
-    ).first()
+    document = db.query(UploadedDocument).filter_by(document_id=document_id).first()
 
     if not document:
         raise LookupError("Document not found")
@@ -201,35 +199,33 @@ def review_document(
     document_id: int,
     review_status: str,
     review_comment: str | None,
-    reviewed_by: str
+    reviewed_by: str,
 ):
-    document = db.query(UploadedDocument).filter_by(
-        document_id=document_id
-    ).first()
+    document = db.query(UploadedDocument).filter_by(document_id=document_id).first()
 
     if not document:
         raise LookupError("Document not found")
 
     if document.status == "SUPERSEDED":
         raise ValueError("Superseded documents cannot be reviewed")
-    
-    latest_review = db.query(DocumentReview).filter_by(
-        document_id=document_id
-    ).order_by(
-        DocumentReview.created_at.desc(),
-        DocumentReview.review_id.desc()
-    ).first()
+
+    latest_review = (
+        db.query(DocumentReview)
+        .filter_by(document_id=document_id)
+        .order_by(DocumentReview.created_at.desc(), DocumentReview.review_id.desc())
+        .first()
+    )
 
     if latest_review and latest_review.review_status == "ACCEPTED":
         raise ValueError(
             "This document is already accepted and cannot be reviewed again"
         )
-    
+
     review = DocumentReview(
         document_id=document_id,
         review_status=review_status,
         review_comment=review_comment,
-        reviewed_by=reviewed_by
+        reviewed_by=reviewed_by,
     )
 
     try:
@@ -244,21 +240,16 @@ def review_document(
 
 
 def get_document_reviews(db: Session, document_id: int):
-    document = db.query(UploadedDocument).filter_by(
-        document_id=document_id
-    ).first()
+    document = db.query(UploadedDocument).filter_by(document_id=document_id).first()
 
     if not document:
         raise LookupError("Document not found")
 
-    reviews = db.query(DocumentReview).filter_by(
-        document_id=document_id
-    ).order_by(
-        DocumentReview.created_at.desc(),
-        DocumentReview.review_id.desc()
-    ).all()
+    reviews = (
+        db.query(DocumentReview)
+        .filter_by(document_id=document_id)
+        .order_by(DocumentReview.created_at.desc(), DocumentReview.review_id.desc())
+        .all()
+    )
 
-    return {
-        "document_id": document_id,
-        "reviews": reviews
-    }
+    return {"document_id": document_id, "reviews": reviews}

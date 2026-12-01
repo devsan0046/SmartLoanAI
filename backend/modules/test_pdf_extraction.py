@@ -1,15 +1,14 @@
-
 from backend.database.connection import SessionLocal
 from backend.database.models import UploadedDocument
-from backend.modules.document_extraction_service import extract_pan_fields, extract_pdf_text, extract_pan_fields
-
+from backend.modules.document_extraction_service import (
+    extract_pan_fields,
+    extract_pdf_text,
+)
 
 db = SessionLocal()
 
 try:
-    document = db.query(UploadedDocument).filter_by(
-        document_id=2
-    ).first()
+    document = db.query(UploadedDocument).filter_by(document_id=2).first()
 
     if not document:
         raise LookupError("Document not found")

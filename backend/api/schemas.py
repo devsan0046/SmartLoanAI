@@ -1,6 +1,7 @@
-from pydantic import BaseModel, EmailStr, Field, model_validator
-from typing import Literal
 from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 DocumentType = Literal[
     "PAN",
@@ -8,15 +9,17 @@ DocumentType = Literal[
     "SALARY_SLIP",
     "BANK_STATEMENT",
     "EMPLOYMENT_PROOF",
-    "PROPERTY_DOCUMENT"
+    "PROPERTY_DOCUMENT",
 ]
 
 review_status: str | None = None
+
 
 class CustomerCreate(BaseModel):
     full_name: str = Field(min_length=3, max_length=100)
     email: EmailStr
     phone: str | None = Field(default=None, max_length=15)
+
 
 class CustomerResponse(BaseModel):
     customer_id: int
@@ -25,6 +28,7 @@ class CustomerResponse(BaseModel):
     phone: str | None = None
 
     model_config = {"from_attributes": True}
+
 
 class LoanApplicationCreate(BaseModel):
     loan_type: Literal["SINGLE", "JOINT"]
@@ -43,6 +47,7 @@ class LoanApplicationCreate(BaseModel):
 
         return self
 
+
 class LoanApplicationResponse(BaseModel):
     application_id: int
     joint_id: str | None = None
@@ -50,8 +55,10 @@ class LoanApplicationResponse(BaseModel):
     status: str
     applicant_ids: list[int]
 
+
 class LoanApplicationListResponse(BaseModel):
     applications: list[LoanApplicationResponse]
+
 
 class DocumentResponse(BaseModel):
     document_id: int
@@ -73,11 +80,7 @@ class DocumentListResponse(BaseModel):
 
 
 class DocumentReviewCreate(BaseModel):
-    review_status: Literal[
-        "ACCEPTED",
-        "REJECTED",
-        "NEEDS_CORRECTION"
-    ]
+    review_status: Literal["ACCEPTED", "REJECTED", "NEEDS_CORRECTION"]
     review_comment: str | None = Field(default=None, max_length=500)
     reviewed_by: str = Field(min_length=3, max_length=100)
 
@@ -87,9 +90,7 @@ class DocumentReviewCreate(BaseModel):
             self.review_status in ["REJECTED", "NEEDS_CORRECTION"]
             and not (self.review_comment or "").strip()
         ):
-            raise ValueError(
-                "A review comment is required for rejection or correction"
-            )
+            raise ValueError("A review comment is required for rejection or correction")
         return self
 
 

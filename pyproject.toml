@@ -1,0 +1,3 @@
+[tool.ruff.lint.per-file-ignores]
+"backend/main.py" = ["B008"]
+"backend/database/test_relationship.py" = ["BLE001"]

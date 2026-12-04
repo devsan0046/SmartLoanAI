@@ -142,11 +142,7 @@ def get_latest_extraction_fields(db: Session, document_id: int):
     extraction = (
         db.query(DocumentExtraction)
         .filter(DocumentExtraction.document_id == document_id)
-        .filter(
-            DocumentExtraction.extraction_status.in_(
-                {"EXTRACTED", "PARTIAL"}
-            )
-        )
+        .filter(DocumentExtraction.extraction_status.in_({"EXTRACTED", "PARTIAL"}))
         .order_by(DocumentExtraction.extraction_id.desc())
         .first()
     )

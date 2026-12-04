@@ -382,8 +382,10 @@ def get_document_comparison_history(
     runs = (
         db.query(DocumentComparisonRun)
         .filter(DocumentComparisonRun.application_id == application_id)
-        .order_by(DocumentComparisonRun.created_at.desc(),
-                  DocumentComparisonRun.comparison_run_id.desc())
+        .order_by(
+            DocumentComparisonRun.created_at.desc(),
+            DocumentComparisonRun.comparison_run_id.desc(),
+        )
         .all()
     )
 
@@ -392,10 +394,7 @@ def get_document_comparison_history(
     for run in runs:
         results = (
             db.query(DocumentComparisonResult)
-            .filter(
-                DocumentComparisonResult.comparison_run_id
-                == run.comparison_run_id
-            )
+            .filter(DocumentComparisonResult.comparison_run_id == run.comparison_run_id)
             .order_by(DocumentComparisonResult.comparison_result_id)
             .all()
         )

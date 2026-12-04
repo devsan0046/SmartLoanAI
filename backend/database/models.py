@@ -148,3 +148,99 @@ class DocumentExtractionField(Base):
     field_value = Column(Text, nullable=False)
 
     page_number = Column(Integer, nullable=True)
+
+
+class DocumentComparisonRun(Base):
+    __tablename__ = "document_comparison_runs"
+
+    comparison_run_id = Column(Integer, primary_key=True, index=True)
+
+    application_id = Column(
+        Integer,
+        ForeignKey("loan_applications.application_id"),
+        nullable=False,
+        index=True,
+    )
+
+    customer_id = Column(
+        Integer,
+        ForeignKey("customers.customer_id"),
+        nullable=False,
+        index=True,
+    )
+
+    run_status = Column(String(30), nullable=False)
+
+    created_at = Column(
+        DateTime,
+        default=lambda: datetime.now(UTC),
+        nullable=False,
+    )
+
+
+class DocumentComparisonResult(Base):
+    __tablename__ = "document_comparison_results"
+
+    comparison_result_id = Column(Integer, primary_key=True, index=True)
+
+    comparison_run_id = Column(
+        Integer,
+        ForeignKey("document_comparison_runs.comparison_run_id"),
+        nullable=False,
+        index=True,
+    )
+
+    source_document_a_id = Column(
+        Integer,
+        ForeignKey("uploaded_documents.document_id"),
+        nullable=False,
+    )
+
+    source_document_b_id = Column(
+        Integer,
+        ForeignKey("uploaded_documents.document_id"),
+        nullable=False,
+    )
+
+    field_name = Column(String(100), nullable=False)
+
+    value_a = Column(Text, nullable=True)
+    value_b = Column(Text, nullable=True)
+
+    normalized_value_a = Column(Text, nullable=True)
+    normalized_value_b = Column(Text, nullable=True)
+
+    rule_code = Column(String(100), nullable=False)
+
+    comparison_status = Column(String(30), nullable=False)
+
+    created_at = Column(
+        DateTime,
+        default=lambda: datetime.now(UTC),
+        nullable=False,
+    )
+
+
+class DocumentComparisonReview(Base):
+    __tablename__ = "document_comparison_reviews"
+
+    review_id = Column(Integer, primary_key=True, index=True)
+
+    comparison_result_id = Column(
+        Integer,
+        ForeignKey("document_comparison_results.comparison_result_id"),
+        nullable=False,
+        index=True,
+    )
+
+    review_decision = Column(String(30), nullable=False)
+
+    review_comment = Column(String(500), nullable=True)
+
+    reviewed_by = Column(String(100), nullable=False)
+
+    reviewed_at = Column(
+        DateTime,
+        default=lambda: datetime.now(UTC),
+        nullable=False,
+    )

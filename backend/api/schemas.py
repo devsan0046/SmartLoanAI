@@ -108,3 +108,41 @@ class DocumentReviewResponse(BaseModel):
 class DocumentReviewListResponse(BaseModel):
     document_id: int
     reviews: list[DocumentReviewResponse]
+
+
+class DocumentComparisonResultResponse(BaseModel):
+    comparison_result_id: int
+    comparison_run_id: int
+    source_document_a_id: int
+    source_document_b_id: int
+    field_name: str
+    value_a: str | None
+    value_b: str | None
+    normalized_value_a: str | None
+    normalized_value_b: str | None
+    rule_code: str
+    comparison_status: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class DocumentComparisonRunResponse(BaseModel):
+    comparison_run_id: int
+    application_id: int
+    customer_id: int
+    run_status: str
+    created_at: datetime
+    results: list[DocumentComparisonResultResponse] = []
+
+    model_config = {"from_attributes": True}
+
+
+class DocumentComparisonExecuteResponse(BaseModel):
+    application_id: int
+    applicant_results: dict[int, str]
+
+
+class DocumentComparisonHistoryResponse(BaseModel):
+    application_id: int
+    runs: list[DocumentComparisonRunResponse]

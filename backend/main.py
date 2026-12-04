@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from backend.api.schemas import (
     CustomerCreate,
     CustomerResponse,
+    DocumentComparisonExecuteResponse,
+    DocumentComparisonHistoryResponse,
     DocumentListResponse,
     DocumentReviewCreate,
     DocumentReviewListResponse,
@@ -17,9 +19,17 @@ from backend.api.schemas import (
     LoanApplicationResponse,
 )
 from backend.database.connection import get_db
-from backend.database.models import Customer
+from backend.database.models import (
+    Customer,
+    DocumentComparisonResult,
+    DocumentComparisonRun,
+    LoanApplication,
+)
 from backend.modules.batch_extraction_service import run_batch_extraction
 from backend.modules.customer_service import create_customer, get_customer
+from backend.modules.document_comparison_service import (
+    compare_application_documents,
+)
 from backend.modules.document_completeness_service import get_document_completeness
 from backend.modules.document_extraction_service import process_document_extraction
 from backend.modules.document_service import (
@@ -326,3 +336,81 @@ def extract_all_documents(application_id: int, db: Session = Depends(get_db)):
 
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error))
+
+
+@app.post(
+    "/loan-applications/{application_id}/document-comparisons",
+    response_model=DocumentComparisonExecuteResponse,
+)
+def run_document_comparisons(
+    application_id: int,
+    db: Session = Depends(get_db),
+):
+    try:
+        return compare_application_documents(
+            db=db,
+            application_id=application_id,
+        )
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(error),
+        )
+
+
+@app.get(
+    "/loan-applications/{application_id}/document-comparisons",
+    response_model=DocumentComparisonHistoryResponse,
+)
+def get_document_comparison_history(
+    application_id: int,
+    db: Session = Depends(get_db),
+):
+    application = (
+        db.query(LoanApplication)
+        .filter(LoanApplication.application_id == application_id)
+        .first()
+    )
+
+    if application is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Loan application not found",
+        )
+
+    runs = (
+        db.query(DocumentComparisonRun)
+        .filter(DocumentComparisonRun.application_id == application_id)
+        .order_by(DocumentComparisonRun.created_at.desc(),
+                  DocumentComparisonRun.comparison_run_id.desc())
+        .all()
+    )
+
+    run_responses = []
+
+    for run in runs:
+        results = (
+            db.query(DocumentComparisonResult)
+            .filter(
+                DocumentComparisonResult.comparison_run_id
+                == run.comparison_run_id
+            )
+            .order_by(DocumentComparisonResult.comparison_result_id)
+            .all()
+        )
+
+        run_data = {
+            "comparison_run_id": run.comparison_run_id,
+            "application_id": run.application_id,
+            "customer_id": run.customer_id,
+            "run_status": run.run_status,
+            "created_at": run.created_at,
+            "results": results,
+        }
+        run_responses.append(run_data)
+
+    return {
+        "application_id": application_id,
+        "runs": run_responses,
+    }
